@@ -1,0 +1,129 @@
+name: iOS Release (TestFlight)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Generates the Xcode project with XcodeGen, archives a signed build with an
+# App Store Connect API key, and uploads it straight to TestFlight.
+#
+# Run it manually from the Actions tab, or push a tag like v1.0.0.
+#
+# Required GitHub repository secrets (Settings ▸ Secrets and variables ▸ Actions):
+#   ASC_KEY_ID       App Store Connect API Key ID            e.g. 2X9ABC3DEF
+#   ASC_ISSUER_ID    App Store Connect API Issuer ID (UUID)  e.g. 69a6de7e-....
+#   ASC_PRIVATE_KEY  The AuthKey_XXXX.p8 contents, base64-encoded (see README)
+#   TEAM_ID          Your 10-char Apple Developer Team ID    e.g. AB12CD34EF
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: ios-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testflight:
+    name: Archive & Upload to TestFlight
+    runs-on: macos-15
+    timeout-minutes: 40
+
+    env:
+      SCHEME: ScanWake
+      ARCHIVE_PATH: ${{ github.workspace }}/build/ScanWake.xcarchive
+      EXPORT_PATH: ${{ github.workspace }}/build/export
+      KEY_PATH: ${{ github.workspace }}/AuthKey.p8
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "16.0"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen xcbeautify
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Decode App Store Connect API key
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          # PowerShell's ToBase64String emits a single line; openssl -A handles that reliably
+          # on the runner's BSD toolchain (macOS `base64` has no --decode flag).
+          printf '%s' "$ASC_PRIVATE_KEY" | openssl base64 -d -A > "$KEY_PATH"
+          test -s "$KEY_PATH" || { echo "::error::ASC_PRIVATE_KEY is empty or not valid base64"; exit 1; }
+          grep -q "PRIVATE KEY" "$KEY_PATH" || { echo "::error::Decoded key is not a valid .p8 (expected a PRIVATE KEY block)"; exit 1; }
+
+      - name: Write ExportOptions.plist
+        env:
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          cat > ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><true/>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Archive (signed)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          xcodebuild archive \
+            -project ScanWake.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            | xcbeautify
+          test -d "$ARCHIVE_PATH" || { echo "::error::Archive failed"; exit 1; }
+
+      - name: Export & upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE_PATH" \
+            -exportPath "$EXPORT_PATH" \
+            -exportOptionsPlist ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | xcbeautify
+
+      - name: Clean up secrets
+        if: always()
+        run: rm -f "$KEY_PATH" ExportOptions.plist
+
+      - name: Upload archive artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScanWake-archive
+          path: ${{ env.ARCHIVE_PATH }}
+          if-no-files-found: ignore
+          retention-days: 7

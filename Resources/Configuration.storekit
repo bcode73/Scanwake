@@ -1,0 +1,31 @@
+{
+  "identifier" : "3B2F0A10-SCANWAKE",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : false,
+      "internalID" : "SCANWAKE_LIFETIME",
+      "localizations" : [
+        {
+          "description" : "Unlock Barcode Scan, all missions and unlimited alarms. One-time purchase, forever.",
+          "displayName" : "ScanWake Lifetime Unlock",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.scanwake.lifetime",
+      "referenceName" : "Lifetime Unlock",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "ScanWake",
+    "_developerTeamID" : "",
+    "_lastSynchronizedDate" : 0
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
