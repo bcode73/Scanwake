@@ -5,6 +5,8 @@ import SwiftUI
 struct ActiveAlarmView: View {
 
     let alarm: Alarm
+    /// Resolved on-disk URL of the alarm's custom voice, or nil to use the synth tone.
+    var voiceURL: URL? = nil
     /// Called when every mission is done and the user taps Done.
     let onClose: () -> Void
 
@@ -98,7 +100,7 @@ struct ActiveAlarmView: View {
 
     private func begin() {
         started = Date()
-        AlarmAudioEngine.shared.play(tone: alarm.tone)
+        AlarmAudioEngine.shared.playAlarm(voiceURL: voiceURL, tone: alarm.tone)
         UIApplication.shared.isIdleTimerDisabled = true
         flash = true
         Haptics.notify(.warning)

@@ -9,6 +9,7 @@ struct AlarmListView: View {
     @State private var editing: Alarm?
     @State private var showPaywall = false
     @State private var paywallTrigger: String?
+    @State private var showVoices = false
 
     var body: some View {
         NavigationStack {
@@ -27,13 +28,23 @@ struct AlarmListView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { BrandMark() }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        Haptics.selection()
-                        app.showNightstand = true
-                    } label: {
-                        Image(systemName: "bed.double.fill")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(Theme.hazard)
+                    HStack(spacing: 18) {
+                        Button {
+                            Haptics.selection()
+                            showVoices = true
+                        } label: {
+                            Image(systemName: "waveform.badge.mic")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(Theme.hazard)
+                        }
+                        Button {
+                            Haptics.selection()
+                            app.showNightstand = true
+                        } label: {
+                            Image(systemName: "bed.double.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(Theme.hazard)
+                        }
                     }
                 }
             }
@@ -45,6 +56,9 @@ struct AlarmListView: View {
         }
         .sheet(isPresented: $showPaywall) {
             PaywallView(trigger: paywallTrigger)
+        }
+        .sheet(isPresented: $showVoices) {
+            VoiceLibraryView()
         }
         .fullScreenCover(isPresented: $app.showNightstand) {
             NightstandView()

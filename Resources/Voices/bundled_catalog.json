@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "clips": [
+    {
+      "id": "drill_sergeant",
+      "title": "Drill Sergeant",
+      "subtitle": "PLACEHOLDER — replace with your recording (e.g. \"Get the hell up, soldier!\")",
+      "fileName": "drill_sergeant.wav",
+      "durationSeconds": 2,
+      "version": 1,
+      "bundled": true
+    },
+    {
+      "id": "motivator",
+      "title": "The Motivator",
+      "subtitle": "PLACEHOLDER — replace with your recording (e.g. \"Your mates are winning. Move.\")",
+      "fileName": "motivator.wav",
+      "durationSeconds": 2,
+      "version": 1,
+      "bundled": true
+    }
+  ]
+}

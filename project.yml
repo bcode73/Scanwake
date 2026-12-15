@@ -60,6 +60,8 @@ targets:
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UIViewControllerBasedStatusBarAppearance: false
         ITSAppUsesNonExemptEncryption: false
+        # OTA voice-pack catalog endpoint (HTTPS). Change this to your CDN.
+        SWVoiceCatalogURL: "https://cdn.scanwake.app/voices/v1/catalog.json"
 
     # Time-Sensitive notification capability. XcodeGen writes this entitlement file.
     entitlements:

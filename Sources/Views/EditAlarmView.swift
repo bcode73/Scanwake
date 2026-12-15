@@ -4,12 +4,14 @@ struct EditAlarmView: View {
 
     @EnvironmentObject private var alarms: AlarmManager
     @EnvironmentObject private var store: StoreManager
+    @EnvironmentObject private var voices: VoiceLibrary
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: Alarm
     @State private var showPaywall = false
     @State private var paywallTrigger: String?
     @State private var capturingMissionID: UUID?
+    @State private var showVoices = false
 
     init(alarm: Alarm) {
         _draft = State(initialValue: alarm)
@@ -122,46 +124,121 @@ struct EditAlarmView: View {
         .panel()
     }
 
-    // MARK: Tone
+    // MARK: Sound (synth tones + custom voices)
 
     private var toneSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("ALARM TONE")
+            sectionTitle("ALARM SOUND")
+
             ForEach(AlarmTone.allCases) { tone in
-                let selected = draft.tone == tone
-                Button {
+                soundRow(icon: tone.icon,
+                         title: tone.title,
+                         subtitle: tone.subtitle,
+                         selected: draft.voiceClipID == nil && draft.tone == tone,
+                         status: nil) {
                     Haptics.selection()
+                    draft.voiceClipID = nil
                     draft.tone = tone
                     AlarmAudioEngine.shared.preview(tone: tone)
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: tone.icon)
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(selected ? Theme.hazard : Theme.textSecondary)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(tone.title)
-                                .font(Theme.mono(14, weight: .heavy))
-                                .foregroundStyle(Theme.textPrimary)
-                            Text(tone.subtitle)
-                                .font(Theme.display(12, weight: .medium))
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        Spacer()
-                        Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                            .foregroundStyle(selected ? Theme.hazard : Theme.textSecondary)
-                    }
-                    .padding(.vertical, 6)
                 }
-                .buttonStyle(.plain)
             }
-            Text("Tap a tone to preview the synthesised siren.")
+
+            if !voices.entries.isEmpty {
+                Rectangle().fill(Theme.stroke).frame(height: 1).padding(.vertical, 4)
+                Text("CUSTOM VOICES")
+                    .font(Theme.mono(11, weight: .heavy)).tracking(1.5)
+                    .foregroundStyle(Theme.textSecondary)
+
+                ForEach(voices.entries) { entry in
+                    soundRow(icon: "waveform.badge.mic",
+                             title: entry.clip.title,
+                             subtitle: entry.clip.subtitle,
+                             selected: draft.voiceClipID == entry.id,
+                             status: voiceStatus(entry)) {
+                        selectVoice(entry)
+                    }
+                }
+            }
+
+            Button {
+                showVoices = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "icloud.and.arrow.down")
+                    Text(voices.entries.isEmpty ? "Get voice packs" : "Manage / get more voices")
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                }
+                .font(Theme.mono(12, weight: .heavy))
+                .foregroundStyle(Theme.hazard)
+                .padding(.top, 2)
+            }
+            .buttonStyle(.plain)
+
+            Text(soundHint)
                 .font(Theme.display(11, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .panel()
         .onDisappear { AlarmAudioEngine.shared.stop() }
+        .sheet(isPresented: $showVoices) { VoiceLibraryView() }
+    }
+
+    @ViewBuilder
+    private func soundRow(icon: String, title: String, subtitle: String, selected: Bool,
+                          status: (text: String, color: Color)?,
+                          action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(selected ? Theme.hazard : Theme.textSecondary)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(Theme.mono(14, weight: .heavy))
+                        .foregroundStyle(Theme.textPrimary)
+                    if let status {
+                        Text(status.text)
+                            .font(Theme.mono(10, weight: .heavy))
+                            .foregroundStyle(status.color)
+                    } else {
+                        Text(subtitle)
+                            .font(Theme.display(12, weight: .medium))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                Spacer()
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(selected ? Theme.hazard : Theme.textSecondary)
+            }
+            .padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func voiceStatus(_ e: VoiceLibrary.Entry) -> (text: String, color: Color)? {
+        if e.downloading { return ("DOWNLOADING…", Theme.caution) }
+        if e.availableOffline { return ("● READY OFFLINE", Theme.success) }
+        if e.failed { return ("TAP TO RETRY DOWNLOAD", Theme.hazard) }
+        return ("☁ TAP TO DOWNLOAD", Theme.textSecondary)
+    }
+
+    private func selectVoice(_ e: VoiceLibrary.Entry) {
+        Haptics.selection()
+        draft.voiceClipID = e.id
+        if let url = voices.resolvedURL(forClipID: e.id) {
+            AlarmAudioEngine.shared.previewVoice(url: url)
+        } else {
+            Task { await voices.download(clipID: e.id) }
+        }
+    }
+
+    private var soundHint: String {
+        draft.voiceClipID == nil
+            ? "Tap a tone to preview the synthesised siren."
+            : "If this voice isn't downloaded yet, the alarm falls back to the siren until it finishes."
     }
 
     // MARK: Missions

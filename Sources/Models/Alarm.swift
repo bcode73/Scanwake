@@ -7,6 +7,9 @@ struct Alarm: Identifiable, Codable, Equatable {
     var label: String = "WAKE UP"
     var repeatDays: Set<Weekday> = []
     var tone: AlarmTone = .siren
+    /// When set and the clip is installed, a custom voice plays instead of `tone`.
+    /// `tone` remains the guaranteed offline fallback.
+    var voiceClipID: String? = nil
     var missions: [WakeMission] = [WakeMission(type: .math)]
     var isEnabled: Bool = true
     var nightstandMode: Bool = false

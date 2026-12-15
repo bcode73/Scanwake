@@ -44,6 +44,7 @@ final class AlarmScheduler {
 
     // MARK: Scheduling
 
+    @MainActor
     func reschedule(alarms: [Alarm]) {
         center.removeAllPendingNotificationRequests()
         for alarm in alarms where alarm.isEnabled {
@@ -56,6 +57,7 @@ final class AlarmScheduler {
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
+    @MainActor
     private func scheduleChain(for alarm: Alarm) {
         guard let base = Self.nextFireDate(hour: alarm.hour, minute: alarm.minute, days: alarm.repeatDays) else {
             return
@@ -63,6 +65,16 @@ final class AlarmScheduler {
 
         let firstMission = alarm.resolvedMissions.first
         let cal = Calendar.current
+
+        // Use the custom voice as the lock-screen sound when it's installed in Library/Sounds
+        // (iOS requirement), otherwise the default chime. The in-app engine plays the full
+        // voice regardless once the alarm screen opens.
+        let sound: UNNotificationSound
+        if let name = VoiceLibrary.shared.notificationSoundName(forClipID: alarm.voiceClipID) {
+            sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: name))
+        } else {
+            sound = .default
+        }
 
         for i in 0..<chainLength {
             let fire = base.addingTimeInterval(Double(i) * spacing)
@@ -77,7 +89,7 @@ final class AlarmScheduler {
                 content.body = "Get up. The siren won't stop on its own."
             }
             content.interruptionLevel = .timeSensitive
-            content.sound = .default
+            content.sound = sound
             content.relevanceScore = 1.0
             content.categoryIdentifier = Self.categoryID
             content.threadIdentifier = alarm.id.uuidString

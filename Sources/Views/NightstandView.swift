@@ -6,6 +6,7 @@ struct NightstandView: View {
 
     @EnvironmentObject private var alarms: AlarmManager
     @EnvironmentObject private var app: AppState
+    @EnvironmentObject private var voices: VoiceLibrary
     @Environment(\.dismiss) private var dismiss
 
     @State private var ringing: Alarm?
@@ -62,7 +63,8 @@ struct NightstandView: View {
         .onDisappear(perform: restore)
         .onReceive(tick) { _ in checkFire() }
         .fullScreenCover(item: $ringing) { alarm in
-            ActiveAlarmView(alarm: alarm) {
+            ActiveAlarmView(alarm: alarm,
+                            voiceURL: voices.resolvedURL(forClipID: alarm.voiceClipID)) {
                 ringing = nil
                 alarms.reschedule()
                 scheduleDim()

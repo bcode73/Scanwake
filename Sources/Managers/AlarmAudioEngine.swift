@@ -18,6 +18,9 @@ final class AlarmAudioEngine {
     private var elapsed: Double = 0          // seconds since playback started
     private var carrierPhase: Double = 0     // radians
 
+    // Custom voice-over playback (looped AVAudioPlayer).
+    private var voicePlayer: AVAudioPlayer?
+
     private(set) var isPlaying = false
 
     // MARK: Session
@@ -33,6 +36,42 @@ final class AlarmAudioEngine {
     }
 
     // MARK: Control
+
+    /// Plays the alarm sound: a custom voice clip when one is resolved, otherwise the
+    /// synthesised siren. The siren is also the fallback if the voice file won't load,
+    /// so an alarm can never go silent.
+    func playAlarm(voiceURL: URL?, tone: AlarmTone) {
+        if let voiceURL {
+            playVoice(url: voiceURL, fallback: tone)
+        } else {
+            play(tone: tone)
+        }
+    }
+
+    /// Loops a recorded voice-over through the mute switch at full volume.
+    func playVoice(url: URL, fallback: AlarmTone = .siren) {
+        if isPlaying { stop() }
+        activateSession()
+        do {
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.numberOfLoops = -1        // loop until the mission is solved
+            player.volume = 1.0
+            player.prepareToPlay()
+            player.play()
+            voicePlayer = player
+            isPlaying = true
+        } catch {
+            // The chosen voice won't load — never leave the user un-woken.
+            play(tone: fallback)
+        }
+    }
+
+    func previewVoice(url: URL, seconds: Double = 3.0) {
+        playVoice(url: url)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            self?.stop()
+        }
+    }
 
     func play(tone: AlarmTone) {
         if isPlaying { stop() }
@@ -73,7 +112,9 @@ final class AlarmAudioEngine {
     }
 
     func stop() {
-        guard isPlaying || sourceNode != nil else { return }
+        guard isPlaying || sourceNode != nil || voicePlayer != nil else { return }
+        voicePlayer?.stop()
+        voicePlayer = nil
         engine.stop()
         if let node = sourceNode {
             engine.detach(node)
