@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// ScanWake industrial-emergency design system.
+/// RoastAlarm industrial-emergency design system.
 /// Pitch black, stark white, hazard orange/red, bold monospaced clock type.
 enum Theme {
 

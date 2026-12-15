@@ -1,8 +1,8 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# ScanWake — XcodeGen project specification
+# RoastAlarm — XcodeGen project specification
 # Generate the Xcode project with:  xcodegen generate
 # ─────────────────────────────────────────────────────────────────────────────
-name: ScanWake
+name: RoastAlarm
 
 options:
   bundleIdPrefix: com.scanwake
@@ -22,7 +22,7 @@ settings:
     SWIFT_STRICT_CONCURRENCY: minimal
 
 targets:
-  ScanWake:
+  RoastAlarm:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
@@ -33,7 +33,7 @@ targets:
 
     settings:
       base:
-        PRODUCT_NAME: ScanWake
+        PRODUCT_NAME: RoastAlarm
         PRODUCT_BUNDLE_IDENTIFIER: com.scanwake.app
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
@@ -46,27 +46,27 @@ targets:
     info:
       path: Resources/Info.plist
       properties:
-        CFBundleDisplayName: ScanWake
+        CFBundleDisplayName: RoastAlarm
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UIUserInterfaceStyle: Dark
         UILaunchScreen: {}
         UIBackgroundModes:
           - audio
-        NSCameraUsageDescription: "ScanWake uses the camera so you can scan a saved household barcode to prove you are out of bed and shut the alarm off."
-        NSMotionUsageDescription: "ScanWake uses motion and step counting for the Shake-to-Wake and Walk-to-Wake missions that force heavy sleepers out of bed."
-        NSMicrophoneUsageDescription: "ScanWake uses the microphone so you can record your own custom wake-up voice."
+        NSCameraUsageDescription: "RoastAlarm uses the camera so you can scan a saved household barcode to prove you are out of bed and shut the alarm off."
+        NSMotionUsageDescription: "RoastAlarm uses motion and step counting for the Shake-to-Wake and Walk-to-Wake missions that force heavy sleepers out of bed."
+        NSMicrophoneUsageDescription: "RoastAlarm uses the microphone so you can record your own custom wake-up voice."
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIStatusBarStyle: UIStatusBarStyleLightContent
         UIViewControllerBasedStatusBarAppearance: false
         ITSAppUsesNonExemptEncryption: false
         # OTA voice-pack catalog endpoint (HTTPS). Change this to your CDN.
-        SWVoiceCatalogURL: "https://cdn.scanwake.app/voices/v1/catalog.json"
+        SWVoiceCatalogURL: "https://cdn.roastalarm.app/voices/v1/catalog.json"
 
     # Time-Sensitive notification capability. XcodeGen writes this entitlement file.
     entitlements:
-      path: Resources/ScanWake.entitlements
+      path: Resources/RoastAlarm.entitlements
       properties:
         com.apple.developer.usernotifications.time-sensitive: true
 
@@ -79,10 +79,10 @@ targets:
       - sdk: StoreKit.framework
 
 schemes:
-  ScanWake:
+  RoastAlarm:
     build:
       targets:
-        ScanWake: all
+        RoastAlarm: all
     run:
       config: Debug
       # Lets you test the $3.99 non-consumable locally with no App Store Connect round-trip.

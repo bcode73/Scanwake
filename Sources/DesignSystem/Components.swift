@@ -82,7 +82,7 @@ struct BrandMark: View {
             }
             if !compact {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("SCANWAKE")
+                    Text("ROASTALARM")
                         .font(Theme.mono(20, weight: .black))
                         .tracking(2)
                         .foregroundStyle(Theme.textPrimary)

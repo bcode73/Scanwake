@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct ScanWakeApp: App {
+struct RoastAlarmApp: App {
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 

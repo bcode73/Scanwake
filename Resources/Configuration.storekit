@@ -9,7 +9,7 @@
       "localizations" : [
         {
           "description" : "Unlock Barcode Scan, all missions and unlimited alarms. One-time purchase, forever.",
-          "displayName" : "ScanWake Lifetime Unlock",
+          "displayName" : "RoastAlarm Lifetime Unlock",
           "locale" : "en_US"
         }
       ],
@@ -19,7 +19,7 @@
     }
   ],
   "settings" : {
-    "_applicationInternalID" : "ScanWake",
+    "_applicationInternalID" : "RoastAlarm",
     "_developerTeamID" : "",
     "_lastSynchronizedDate" : 0
   },

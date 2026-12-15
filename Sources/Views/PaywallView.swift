@@ -64,7 +64,7 @@ struct PaywallView: View {
             }
             .padding(.top, 36)
 
-            Text("UNLOCK SCANWAKE")
+            Text("UNLOCK ROASTALARM")
                 .font(Theme.mono(26, weight: .black))
                 .tracking(1.5)
                 .foregroundStyle(Theme.textPrimary)
@@ -77,7 +77,7 @@ struct PaywallView: View {
                     .foregroundStyle(Theme.hazard)
             }
 
-            Text("Every other barcode alarm charges $7.99–$14.99 every month. ScanWake is one price, forever.")
+            Text("Every other barcode alarm charges $7.99–$14.99 every month. RoastAlarm is one price, forever.")
                 .font(Theme.display(15, weight: .medium))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Theme.textSecondary)

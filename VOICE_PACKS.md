@@ -1,6 +1,6 @@
-# ScanWake Custom Voices (Bundled + OTA)
+# RoastAlarm Custom Voices (Bundled + OTA)
 
-ScanWake can ring with recorded voice-overs ("Get the hell up — your mates are planning
+RoastAlarm can ring with recorded voice-overs ("Get the hell up — your mates are planning
 their lives!") instead of the synthesised siren. Voices come from two places:
 
 1. **Bundled** — shipped inside the app binary. Available **offline the instant the app is
@@ -25,7 +25,7 @@ so it can never go silent.
   `.m4a`, `.mp3`, `.wav`, `.caf`. Length unlimited (it loops until the mission is solved).
 - **Lock-screen notification sound** (when the phone is locked/backgrounded): iOS only plays
   sounds that are **≤ 30 seconds** and in `.wav`, `.caf`, or `.aiff`, placed in the app bundle
-  or `Library/Sounds`. ScanWake copies eligible clips into `Library/Sounds` automatically.
+  or `Library/Sounds`. RoastAlarm copies eligible clips into `Library/Sounds` automatically.
   → **Keep each voice ≤ 30s** so it works as the lock-screen sound as well as in-app.
 
 Record a punchy 3–15s line. `.caf` is Apple's recommended notification format:
@@ -65,7 +65,7 @@ afconvert input.m4a drill_sergeant.caf -d ima4 -f caff -v
 You host two things on an **HTTPS** CDN (S3+CloudFront, R2, Bunny, etc.):
 
 **a) The catalog** at the URL in `Info.plist → SWVoiceCatalogURL`
-(default `https://cdn.scanwake.app/voices/v1/catalog.json` — change it in `project.yml`):
+(default `https://cdn.roastalarm.app/voices/v1/catalog.json` — change it in `project.yml`):
 ```json
 {
   "version": 7,
@@ -75,7 +75,7 @@ You host two things on an **HTTPS** CDN (S3+CloudFront, R2, Bunny, etc.):
       "title": "Roast Mode",
       "subtitle": "Your ex is up before you. Embarrassing.",
       "fileName": "roast_mode.caf",
-      "remoteURL": "https://cdn.scanwake.app/voices/files/roast_mode.caf",
+      "remoteURL": "https://cdn.roastalarm.app/voices/files/roast_mode.caf",
       "sha256": "9f2c…",            // optional integrity check
       "bytes": 184320,              // optional
       "durationSeconds": 7,

@@ -40,7 +40,7 @@ enum VoiceConfig {
            !s.isEmpty, let u = URL(string: s) {
             return u
         }
-        return URL(string: "https://cdn.scanwake.app/voices/v1/catalog.json")
+        return URL(string: "https://cdn.roastalarm.app/voices/v1/catalog.json")
     }
 }
 

@@ -34,7 +34,7 @@ struct WakeReceiptView: View {
                     if let shareImage {
                         ShareLink(
                             item: shareImage,
-                            preview: SharePreview("My ScanWake receipt", image: shareImage)
+                            preview: SharePreview("My RoastAlarm receipt", image: shareImage)
                         ) {
                             Label("Share Receipt", systemImage: "square.and.arrow.up")
                         }
@@ -104,7 +104,7 @@ struct ReceiptCard: View {
                                     .font(.system(size: unit * 2.6, weight: .black))
                                     .foregroundStyle(Theme.background)
                             }
-                        Text("SCANWAKE")
+                        Text("ROASTALARM")
                             .font(.system(size: unit * 3.2, weight: .black, design: .monospaced))
                             .foregroundStyle(.white)
                         Spacer()
