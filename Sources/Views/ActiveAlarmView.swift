@@ -100,7 +100,12 @@ struct ActiveAlarmView: View {
 
     private func begin() {
         started = Date()
+        // The in-app siren now owns the ringing: kill the remaining notification chain and
+        // clear any that already piled into Notification Center.
+        AlarmScheduler.shared.silenceChain(for: alarm)
         AlarmAudioEngine.shared.playAlarm(voiceURL: voiceURL, tone: alarm.tone)
+        // Force the device to full volume and fight the volume buttons until it's solved.
+        VolumeEnforcer.shared.start()
         UIApplication.shared.isIdleTimerDisabled = true
         flash = true
         Haptics.notify(.warning)
@@ -108,6 +113,7 @@ struct ActiveAlarmView: View {
 
     private func teardown() {
         AlarmAudioEngine.shared.stop()
+        VolumeEnforcer.shared.stop()
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
@@ -118,6 +124,7 @@ struct ActiveAlarmView: View {
         } else {
             elapsed = Date().timeIntervalSince(started)
             AlarmAudioEngine.shared.stop()
+            VolumeEnforcer.shared.stop()
             withAnimation { finished = true }
         }
     }

@@ -22,7 +22,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         handle(userInfo: notification.request.content.userInfo)
-        return [.banner, .sound, .list]
+        // While the app is foreground, the full-screen takeover + audio engine own the
+        // ringing, so suppress the banner/sound/list — otherwise the 12-notification chain
+        // stacks up in Notification Center behind the alarm screen.
+        return []
     }
 
     // Background tap / dismiss: bring the mission screen up.
