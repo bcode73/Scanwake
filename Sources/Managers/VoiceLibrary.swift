@@ -13,6 +13,12 @@ enum VoicePaths {
         return base.appendingPathComponent("Voices", isDirectory: true)
     }
 
+    /// Persistent store for in-app user recordings.
+    static var userVoices: URL {
+        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("UserVoices", isDirectory: true)
+    }
+
     /// iOS plays notification sounds from the app bundle or here (Library/Sounds), <= 30s.
     static var sounds: URL {
         let base = fm.urls(for: .libraryDirectory, in: .userDomainMask)[0]
@@ -21,6 +27,7 @@ enum VoicePaths {
 
     static func ensureDirs() {
         try? fm.createDirectory(at: downloads, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: userVoices, withIntermediateDirectories: true)
         try? fm.createDirectory(at: sounds, withIntermediateDirectories: true)
     }
 }
@@ -64,7 +71,7 @@ final class VoiceLibrary: ObservableObject {
         var downloading: Bool = false
         var failed: Bool = false
         var id: String { clip.id }
-        var availableOffline: Bool { clip.bundled || downloaded }
+        var availableOffline: Bool { clip.bundled || clip.userRecorded || downloaded }
     }
 
     @Published private(set) var entries: [Entry] = []
@@ -73,6 +80,7 @@ final class VoiceLibrary: ObservableObject {
     @Published var lastError: String?
 
     private let persistedCatalogURL = VoicePaths.downloads.appendingPathComponent("catalog.json")
+    private let userCatalogURL = VoicePaths.userVoices.appendingPathComponent("user_catalog.json")
     private let session = URLSession(configuration: .default)
 
     private init() {
@@ -86,9 +94,13 @@ final class VoiceLibrary: ObservableObject {
     func entry(withID id: String) -> Entry? { entries.first { $0.clip.id == id } }
     var hasVoices: Bool { !entries.isEmpty }
 
-    /// On-disk URL to play, preferring the downloaded copy, then the bundled copy.
+    /// On-disk URL to play: user recording, then downloaded copy, then bundled copy.
     func resolvedURL(forClipID id: String?) -> URL? {
         guard let id, let clip = clip(withID: id) else { return nil }
+        if clip.userRecorded {
+            let u = VoicePaths.userVoices.appendingPathComponent(clip.fileName)
+            return FileManager.default.fileExists(atPath: u.path) ? u : nil
+        }
         let dl = VoicePaths.downloads.appendingPathComponent(clip.fileName)
         if FileManager.default.fileExists(atPath: dl.path) { return dl }
         return bundleURL(for: clip)
@@ -116,12 +128,18 @@ final class VoiceLibrary: ObservableObject {
         for c in loadPersistedCatalog()?.clips ?? [] where merged[c.id] == nil {
             merged[c.id] = c
         }
+        // The user's own recordings.
+        for var c in loadUserCatalog()?.clips ?? [] where merged[c.id] == nil {
+            c.userRecorded = true
+            merged[c.id] = c
+        }
         rebuild(from: Array(merged.values))
     }
 
     private func rebuild(from clips: [VoiceClip]) {
+        func rank(_ c: VoiceClip) -> Int { c.bundled ? 0 : (c.userRecorded ? 1 : 2) }
         let sorted = clips.sorted {
-            ($0.bundled ? 0 : 1, $0.title.lowercased()) < ($1.bundled ? 0 : 1, $1.title.lowercased())
+            (rank($0), $0.title.lowercased()) < (rank($1), $1.title.lowercased())
         }
         entries = sorted.map { Entry(clip: $0, downloaded: isDownloaded($0)) }
     }
@@ -167,7 +185,8 @@ final class VoiceLibrary: ObservableObject {
 
     private func merge(remote: VoiceCatalog) {
         var map: [String: VoiceClip] = [:]
-        for e in entries where e.clip.bundled { map[e.clip.id] = e.clip }   // bundled always wins
+        // Bundled and user recordings always survive an OTA refresh.
+        for e in entries where e.clip.bundled || e.clip.userRecorded { map[e.clip.id] = e.clip }
         for var c in remote.clips where map[c.id] == nil {
             c.bundled = false
             map[c.id] = c
@@ -219,6 +238,71 @@ final class VoiceLibrary: ObservableObject {
             if let i = entries.firstIndex(where: { $0.id == clipID }) { entries[i].failed = true }
             lastError = error.localizedDescription
         }
+    }
+
+    // MARK: User recordings
+
+    /// Imports a finished recording (a local file) as a selectable, offline voice clip.
+    @discardableResult
+    func addUserRecording(title: String, sourceURL: URL, durationSeconds: Double) -> VoiceClip? {
+        let id = "user_\(UUID().uuidString.prefix(8))"
+        let ext = sourceURL.pathExtension.isEmpty ? "caf" : sourceURL.pathExtension
+        let fileName = "\(id).\(ext)"
+        let dest = VoicePaths.userVoices.appendingPathComponent(fileName)
+        do {
+            try? FileManager.default.removeItem(at: dest)
+            try FileManager.default.copyItem(at: sourceURL, to: dest)
+        } catch {
+            lastError = "Couldn't save the recording."
+            return nil
+        }
+
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let clip = VoiceClip(
+            id: id,
+            title: clean.isEmpty ? "My Voice" : clean,
+            subtitle: "Your recording",
+            fileName: fileName,
+            durationSeconds: durationSeconds,
+            userRecorded: true
+        )
+        if clip.notificationEligible, let data = try? Data(contentsOf: dest) {
+            writeSound(data: data, fileName: fileName)
+        }
+
+        var clips = entries.map(\.clip)
+        clips.append(clip)
+        rebuild(from: clips)
+        persistUserCatalog()
+        return clip
+    }
+
+    func renameUserRecording(id: String, title: String) {
+        guard let i = entries.firstIndex(where: { $0.id == id && $0.clip.userRecorded }) else { return }
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        entries[i].clip.title = clean.isEmpty ? "My Voice" : clean
+        persistUserCatalog()
+    }
+
+    func deleteUserRecording(id: String) {
+        guard let clip = clip(withID: id), clip.userRecorded else { return }
+        try? FileManager.default.removeItem(at: VoicePaths.userVoices.appendingPathComponent(clip.fileName))
+        try? FileManager.default.removeItem(at: VoicePaths.sounds.appendingPathComponent(clip.fileName))
+        entries.removeAll { $0.id == id }
+        persistUserCatalog()
+    }
+
+    private func persistUserCatalog() {
+        let userClips = entries.map(\.clip).filter(\.userRecorded)
+        let catalog = VoiceCatalog(version: 1, clips: userClips)
+        if let data = try? JSONEncoder().encode(catalog) {
+            try? data.write(to: userCatalogURL, options: .atomic)
+        }
+    }
+
+    private func loadUserCatalog() -> VoiceCatalog? {
+        guard let data = try? Data(contentsOf: userCatalogURL) else { return nil }
+        return try? JSONDecoder().decode(VoiceCatalog.self, from: data)
     }
 
     // MARK: Disk helpers

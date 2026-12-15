@@ -14,6 +14,7 @@ struct VoiceClip: Identifiable, Codable, Equatable, Hashable {
     var durationSeconds: Double?   // used to decide notification-sound eligibility (<= 30s)
     var version: Int               // bump to force a re-download when a clip is replaced
     var bundled: Bool              // true = shipped in the app binary
+    var userRecorded: Bool         // true = recorded in-app by the user
 
     /// Lenient decoding so a hand-authored catalog can omit optional fields.
     init(from decoder: Decoder) throws {
@@ -28,14 +29,17 @@ struct VoiceClip: Identifiable, Codable, Equatable, Hashable {
         durationSeconds = try c.decodeIfPresent(Double.self, forKey: .durationSeconds)
         version  = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
         bundled  = try c.decodeIfPresent(Bool.self, forKey: .bundled) ?? false
+        userRecorded = try c.decodeIfPresent(Bool.self, forKey: .userRecorded) ?? false
     }
 
     init(id: String, title: String, subtitle: String, fileName: String,
          remoteURL: URL? = nil, sha256: String? = nil, bytes: Int? = nil,
-         durationSeconds: Double? = nil, version: Int = 1, bundled: Bool = false) {
+         durationSeconds: Double? = nil, version: Int = 1,
+         bundled: Bool = false, userRecorded: Bool = false) {
         self.id = id; self.title = title; self.subtitle = subtitle; self.fileName = fileName
         self.remoteURL = remoteURL; self.sha256 = sha256; self.bytes = bytes
-        self.durationSeconds = durationSeconds; self.version = version; self.bundled = bundled
+        self.durationSeconds = durationSeconds; self.version = version
+        self.bundled = bundled; self.userRecorded = userRecorded
     }
 
     /// Notification sounds must be <= 30s (iOS). Unknown duration is treated as eligible.

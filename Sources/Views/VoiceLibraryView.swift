@@ -9,6 +9,7 @@ struct VoiceLibraryView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showPaywall = false
+    @State private var showRecorder = false
 
     var body: some View {
         NavigationStack {
@@ -18,6 +19,7 @@ struct VoiceLibraryView: View {
                     VStack(spacing: 14) {
                         header
                         if !store.isUnlocked { unlockBanner }
+                        recordButton
                         if voices.entries.isEmpty {
                             emptyState
                         } else {
@@ -55,6 +57,30 @@ struct VoiceLibraryView: View {
         .sheet(isPresented: $showPaywall) {
             PaywallView(trigger: "Custom voices need the Lifetime Unlock")
         }
+        .sheet(isPresented: $showRecorder) {
+            RecordVoiceView()
+        }
+    }
+
+    private var recordButton: some View {
+        Button {
+            Haptics.selection()
+            if store.isUnlocked { showRecorder = true } else { showPaywall = true }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "mic.circle.fill").font(.system(size: 20, weight: .bold))
+                Text("Record your own voice")
+                Spacer(minLength: 0)
+                Image(systemName: store.isUnlocked ? "chevron.right" : "lock.fill")
+                    .font(.system(size: 13, weight: .bold))
+            }
+            .font(Theme.mono(14, weight: .heavy))
+            .foregroundStyle(Theme.background)
+            .padding(.vertical, 15)
+            .padding(.horizontal, 16)
+            .background(RoundedRectangle(cornerRadius: Theme.corner, style: .continuous).fill(Theme.hazard))
+        }
+        .buttonStyle(.plain)
     }
 
     private var unlockBanner: some View {
@@ -94,9 +120,10 @@ struct VoiceLibraryView: View {
         .panel()
     }
 
+    @ViewBuilder
     private func row(_ e: VoiceLibrary.Entry) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "waveform.badge.mic")
+        let body = HStack(spacing: 12) {
+            Image(systemName: e.clip.userRecorded ? "mic.fill" : "waveform.badge.mic")
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(Theme.hazard)
                 .frame(width: 30)
@@ -115,11 +142,25 @@ struct VoiceLibraryView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .panel()
+
+        if e.clip.userRecorded {
+            body.contextMenu {
+                Button(role: .destructive) {
+                    voices.deleteUserRecording(id: e.id)
+                } label: {
+                    Label("Delete recording", systemImage: "trash")
+                }
+            }
+        } else {
+            body
+        }
     }
 
     @ViewBuilder
     private func statusLine(_ e: VoiceLibrary.Entry) -> some View {
-        if e.clip.bundled {
+        if e.clip.userRecorded {
+            badge("● YOUR RECORDING · OFFLINE · HOLD TO DELETE", Theme.success)
+        } else if e.clip.bundled {
             badge("BUNDLED · OFFLINE", Theme.success)
         } else if e.downloading {
             badge("DOWNLOADING…", Theme.caution)

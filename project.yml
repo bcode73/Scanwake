@@ -55,6 +55,7 @@ targets:
           - audio
         NSCameraUsageDescription: "ScanWake uses the camera so you can scan a saved household barcode to prove you are out of bed and shut the alarm off."
         NSMotionUsageDescription: "ScanWake uses motion and step counting for the Shake-to-Wake and Walk-to-Wake missions that force heavy sleepers out of bed."
+        NSMicrophoneUsageDescription: "ScanWake uses the microphone so you can record your own custom wake-up voice."
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIStatusBarStyle: UIStatusBarStyleLightContent

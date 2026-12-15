@@ -105,6 +105,15 @@ Change the file and **bump its `version`** in the catalog. The app re-downloads 
 
 ---
 
+## 3) User recordings (in-app recorder)
+
+Unlocked users can record their own voice in **Voice Packs → Record your own voice**
+(`RecordVoiceView` + `VoiceRecorder`). Recordings are captured as **16-bit LPCM `.caf`**,
+capped at **30s**, so they play in-app *and* work as the lock-screen notification sound. They're
+stored in `Application Support/UserVoices/`, listed in `user_catalog.json`, survive OTA
+refreshes, and are deletable (hold the row in Voice Packs). No network involved — fully offline.
+Requires `NSMicrophoneUsageDescription` (already in `project.yml`).
+
 ## Where things live on device
 | What | Path | Offline |
 |---|---|---|
