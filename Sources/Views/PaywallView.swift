@@ -11,6 +11,7 @@ struct PaywallView: View {
 
     private let features: [(icon: String, title: String, detail: String)] = [
         ("barcode.viewfinder", "Barcode / QR Scan", "The hero mission — scan a real household item to shut it off."),
+        ("waveform.badge.mic", "Custom Voices", "Wake to brutal recorded voices, with fresh ones added over the air."),
         ("iphone.radiowaves.left.and.right", "Shake-to-Wake", "40 vigorous shakes before the siren dies."),
         ("figure.walk.motion", "Walk Steps", "Force yourself to physically leave the bed."),
         ("alarm.fill", "Unlimited Alarms", "Stack as many brutal alarms as you need."),

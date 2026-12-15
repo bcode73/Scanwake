@@ -145,7 +145,7 @@ struct EditAlarmView: View {
 
             if !voices.entries.isEmpty {
                 Rectangle().fill(Theme.stroke).frame(height: 1).padding(.vertical, 4)
-                Text("CUSTOM VOICES")
+                Text(store.isUnlocked ? "CUSTOM VOICES" : "CUSTOM VOICES · 🔒 PREMIUM")
                     .font(Theme.mono(11, weight: .heavy)).tracking(1.5)
                     .foregroundStyle(Theme.textSecondary)
 
@@ -219,6 +219,7 @@ struct EditAlarmView: View {
     }
 
     private func voiceStatus(_ e: VoiceLibrary.Entry) -> (text: String, color: Color)? {
+        if !store.isUnlocked { return ("🔒 LIFETIME UNLOCK", Theme.hazard) }
         if e.downloading { return ("DOWNLOADING…", Theme.caution) }
         if e.availableOffline { return ("● READY OFFLINE", Theme.success) }
         if e.failed { return ("TAP TO RETRY DOWNLOAD", Theme.hazard) }
@@ -226,6 +227,11 @@ struct EditAlarmView: View {
     }
 
     private func selectVoice(_ e: VoiceLibrary.Entry) {
+        guard store.isUnlocked else {
+            paywallTrigger = "Custom voices need the Lifetime Unlock"
+            showPaywall = true
+            return
+        }
         Haptics.selection()
         draft.voiceClipID = e.id
         if let url = voices.resolvedURL(forClipID: e.id) {

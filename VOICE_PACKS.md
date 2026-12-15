@@ -12,6 +12,11 @@ their lives!") instead of the synthesised siren. Voices come from two places:
 If a selected voice isn't present for any reason, the alarm **falls back to the synth siren**,
 so it can never go silent.
 
+> **Monetization:** custom voices are gated behind the **$3.99 Lifetime Unlock**. Free users can
+> browse and **preview** voices (teaser), but setting one as an alarm opens the paywall. To change
+> this, edit the `store.isUnlocked` guard in `EditAlarmView.selectVoice` (and the lock badge in
+> `voiceStatus` / the banner in `VoiceLibraryView`).
+
 ---
 
 ## File format for your recordings

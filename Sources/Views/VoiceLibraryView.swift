@@ -5,7 +5,10 @@ import SwiftUI
 struct VoiceLibraryView: View {
 
     @EnvironmentObject private var voices: VoiceLibrary
+    @EnvironmentObject private var store: StoreManager
     @Environment(\.dismiss) private var dismiss
+
+    @State private var showPaywall = false
 
     var body: some View {
         NavigationStack {
@@ -14,6 +17,7 @@ struct VoiceLibraryView: View {
                 ScrollView {
                     VStack(spacing: 14) {
                         header
+                        if !store.isUnlocked { unlockBanner }
                         if voices.entries.isEmpty {
                             emptyState
                         } else {
@@ -48,6 +52,33 @@ struct VoiceLibraryView: View {
             .toolbarBackground(.visible, for: .navigationBar)
         }
         .onDisappear { AlarmAudioEngine.shared.stop() }
+        .sheet(isPresented: $showPaywall) {
+            PaywallView(trigger: "Custom voices need the Lifetime Unlock")
+        }
+    }
+
+    private var unlockBanner: some View {
+        Button {
+            Haptics.selection()
+            showPaywall = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "lock.fill").foregroundStyle(Theme.hazard)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("PREVIEW FREE · UNLOCK TO USE")
+                        .font(Theme.mono(12, weight: .heavy))
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("Setting a voice as your alarm is part of the \(store.priceText) Lifetime Unlock.")
+                        .font(Theme.display(12, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panel()
+        }
+        .buttonStyle(.plain)
     }
 
     private var header: some View {
