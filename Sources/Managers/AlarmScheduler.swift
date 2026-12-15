@@ -57,16 +57,6 @@ final class AlarmScheduler {
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
-    /// The in-app alarm screen has taken over, so the siren is now handled by the audio
-    /// engine. Stop the rest of the staggered chain from firing AND clear any that already
-    /// landed in Notification Center — otherwise the 12 alerts pile up while the user is
-    /// solving the mission.
-    func silenceChain(for alarm: Alarm) {
-        let ids = (0..<chainLength).map { "\(alarm.id.uuidString)-\($0)" }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
-        center.removeDeliveredNotifications(withIdentifiers: ids)
-    }
-
     @MainActor
     private func scheduleChain(for alarm: Alarm) {
         guard let base = Self.nextFireDate(hour: alarm.hour, minute: alarm.minute, days: alarm.repeatDays) else {
